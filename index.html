@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>이집트 상형문자 이름판 제작 시스템</title>
+    <style>
+        body { background-color: #f4e4bc; display: flex; flex-direction: column; align-items: center; padding: 30px; font-family: 'Malgun Gothic', sans-serif; }
+        .box { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 480px; }
+        
+        h2 { color:#8b4513; margin-top:0; border-bottom: 2px solid #d2b48c; padding-bottom: 10px; }
+        
+        .input-row { display: flex; gap: 10px; margin-bottom: 15px; justify-content: center; }
+        .input-row input { flex: 1; }
+        
+        input { 
+            padding: 12px; font-size: 16px; border: 2px solid #d2b48c; border-radius: 8px; 
+            text-align: center; outline: none;
+        }
+        input:focus { border-color: #8b4513; background-color: #fffdf5; }
+        .eng-name { text-transform: uppercase; font-weight: bold; width: 100%; box-sizing: border-box; }
+
+        .cartouche-container { margin: 20px 0; position: relative; display: inline-block; }
+        .cartouche { 
+            display: inline-flex; border: 5px solid #3d2b1f; border-radius: 80px; 
+            padding: 25px 50px; background: #fffdf5; min-height: 85px;
+            align-items: center; justify-content: center; flex-wrap: wrap;
+        }
+        .cartouche-base {
+            width: 100px; height: 12px; background: #3d2b1f;
+            margin: -5px auto 0; border-radius: 3px;
+        }
+        .hieroglyph { font-size: 55px; line-height: 1; font-family: "Segoe UI Historic", serif; color: #222; margin: 0 2px; }
+        
+        button { 
+            background: #8b4513; color: white; border: none; padding: 15px 30px; 
+            font-size: 18px; border-radius: 10px; cursor: pointer; transition: 0.3s;
+            width: 100%; font-weight: bold; margin-top: 10px;
+        }
+        button:hover { background: #5d2e0d; transform: scale(1.02); }
+        
+        #status { margin-top: 15px; font-size: 14px; font-weight: bold; min-height: 20px; }
+
+        /* 음악 컨트롤 */
+        .music-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 15px 0;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #f4e4bc, #e8d5a0);
+            border: 2px solid #d2b48c;
+            border-radius: 30px;
+        }
+        .music-btn {
+            background: #8b4513;
+            color: white;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 0;
+            flex-shrink: 0;
+        }
+        .music-btn:hover { background: #5d2e0d; transform: scale(1.1); }
+        .music-label {
+            font-size: 13px;
+            color: #8b4513;
+            font-weight: bold;
+        }
+        .volume-slider {
+            width: 80px;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #d2b48c;
+            border-radius: 3px;
+            outline: none;
+            border: none;
+            padding: 0;
+        }
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #8b4513;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .cartouche.glow {
+            animation: cartoucheGlow 0.5s ease-out;
+        }
+        @keyframes cartoucheGlow {
+            0% { box-shadow: 0 0 0 0 rgba(255,215,0,0.8); transform: scale(1); }
+            50% { box-shadow: 0 0 30px 10px rgba(255,215,0,0.5); transform: scale(1.03); }
+            100% { box-shadow: none; transform: scale(1); }
+        }
+        .hieroglyph.pop-in {
+            animation: popIn 0.2s ease-out;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+            80% { transform: scale(1.2) rotate(3deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <h2>📜 파라오의 카르투슈(이름판) 등록</h2>
+        <p style="font-size: 0.85em; color: #666; margin-bottom: 20px;">정보를 입력하고 나만의 고대 이집트 이름판을 저장하세요.</p>
+        
+        <!-- 음악 컨트롤 -->
+        <div class="music-control">
+            <button class="music-btn" id="musicBtn" onclick="toggleMusic()" title="배경음악 재생/정지">▶</button>
+            <span class="music-label">🎵 이집트 배경음악</span>
+            <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="40" oninput="setVolume(this.value)">
+            <span style="font-size:12px; color:#8b4513;">🔊</span>
+        </div>
+
+        <div class="input-row">
+            <input type="number" id="classGroup" placeholder="반 (예: 1)">
+            <input type="number" id="studentNumber" placeholder="번호 (예: 15)">
+        </div>
+        <div class="input-row">
+            <input type="text" id="koreanName" placeholder="한글 성명 (예: 홍길동)">
+        </div>
+        <div class="input-row">
+            <input type="text" id="nameInput" class="eng-name" placeholder="영문 이름 입력 (예: GILDONG)" oninput="draw()">
+        </div>
+
+        <div class="cartouche-container">
+            <div class="cartouche" id="output">𓁹</div>
+            <div class="cartouche-base"></div>
+            <p style="font-size: 12px; color: #8b4513; margin-top: 10px;">카르투슈(이름판)</p>
+        </div>
+        
+        <button onclick="sendToSheet()">나의 카르투슈 저장하기</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const codes = {
+            'A': '𓄿', 'B': '𓃀', 'C': '𓊴', 'D': '𓂝', 'E': '𓇋', 'F': '𓆑', 'G': '𓈖', 'H': '𓄿', 'I': '𓇋', 'J': '𓆓',
+            'K': '𓊴', 'L': '𓂠', 'M': '𓅓', 'N': '𓈖', 'O': '𓊖', 'P': '𓊶', 'Q': '𓈎', 'R': '𓂁', 'S': '𓋴', 'T': '𓏏',
+            'U': '𓅱', 'V': '𓅱', 'W': '𓅱', 'X': '𓊴𓋴', 'Y': '𓇋𓇋', 'Z': '𓊃'
+        };
+
+        let currentGlyphs = "";
+
+        // ============================================================
+        // Web Audio API - 이집트 배경음악 생성기
+        // ============================================================
+        let audioCtx = null;
+        let isPlaying = false;
+        let masterGain = null;
+        let scheduledNodes = [];
+        let loopTimeout = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.4;
+                masterGain.connect(audioCtx.destination);
+            }
+            return audioCtx;
+        }
+
+        // 이집트 음악 스케일 (Maqam Rast / 히자즈 스케일)
+        const egyptScale = [
+            261.63, // C4
+            277.18, // C#4
+            311.13, // Eb4
+            349.23, // F4
+            392.00, // G4
+            415.30, // Ab4
+            466.16, // Bb4
+            523.25, // C5
+        ];
+
+        // 멜로디 패턴 (인덱스)
+        const melodyPattern = [
+            [4, 0.5], [3, 0.5], [2, 0.5], [1, 0.5],
+            [0, 1.0], [2, 0.5], [4, 0.5],
+            [5, 0.5], [4, 0.5], [3, 1.0],
+            [2, 0.5], [1, 0.5], [0, 1.5],
+            [4, 0.5], [5, 0.5], [7, 1.0],
+            [5, 0.5], [4, 0.5], [2, 0.5], [0, 0.5],
+            [1, 0.5], [2, 0.5], [3, 0.5], [4, 0.5],
+            [2, 0.5], [0, 1.5],
+        ];
+
+        function playNote(freq, startTime, duration, type = 'triangle', gainVal = 0.3) {
+            const ctx = getAudioCtx();
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            gainNode.gain.setValueAtTime(0, startTime);
+            gainNode.gain.linearRampToValueAtTime(gainVal, startTime + 0.05);
+            gainNode.gain.setValueAtTime(gainVal, startTime + duration - 0.1);
+            gainNode.gain.linearRampToValueAtTime(0, startTime + duration);
+
+            osc.connect(gainNode);
+            gainNode.connect(masterGain);
+
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.05);
+            scheduledNodes.push(osc);
+        }
+
+        function playDrum(startTime, type = 'kick') {
+            const ctx = getAudioCtx();
+            const bufferSize = ctx.sampleRate * 0.1;
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+
+            if (type === 'kick') {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.frequency.setValueAtTime(120, startTime);
+                osc.frequency.exponentialRampToValueAtTime(40, startTime + 0.2);
+                g.gain.setValueAtTime(0.5, startTime);
+                g.gain.exponentialRampToValueAtTime(0.001, startTime + 0.3);
+                osc.connect(g);
+                g.connect(masterGain);
+                osc.start(startTime);
+                osc.stop(startTime + 0.3);
+                scheduledNodes.push(osc);
+            } else {
+                // hihat - 노이즈
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * 0.3;
+                }
+                const source = ctx.createBufferSource();
+                source.buffer = buffer;
+                const hpf = ctx.createBiquadFilter();
+                hpf.type = 'highpass';
+                hpf.frequency.value = 7000;
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.15, startTime);
+                g.gain.exponentialRampToValueAtTime(0.001, startTime + 0.08);
+                source.connect(hpf);
+                hpf.connect(g);
+                g.connect(masterGain);
+                source.start(startTime);
+                scheduledNodes.push(source);
+            }
+        }
+
+        function scheduleLoop() {
+            if (!isPlaying) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+            const beatDur = 0.45; // BPM ~133
+
+            // 드럼 패턴 (8박)
+            const drumBeats = 8;
+            for (let i = 0; i < drumBeats; i++) {
+                const t = now + i * beatDur;
+                if (i % 2 === 0) playDrum(t, 'kick');
+                playDrum(t + beatDur * 0.5, 'hihat');
+            }
+
+            // 멜로디
+            let offset = 0;
+            for (let i = 0; i < melodyPattern.length; i++) {
+                const [idx, dur] = melodyPattern[i];
+                const freq = egyptScale[idx];
+                playNote(freq, now + offset * beatDur, dur * beatDur * 0.9, 'triangle', 0.25);
+                // 옥타브 아래 베이스 (특정 박자만)
+                if (i % 4 === 0) {
+                    playNote(freq * 0.5, now + offset * beatDur, dur * beatDur * 0.85, 'sine', 0.2);
+                }
+                offset += dur;
+            }
+
+            // 루프 총 길이 계산
+            const totalDur = melodyPattern.reduce((s, [, d]) => s + d, 0) * beatDur;
+            loopTimeout = setTimeout(scheduleLoop, (totalDur - 0.3) * 1000);
+        }
+
+        function toggleMusic() {
+            const btn = document.getElementById('musicBtn');
+            const ctx = getAudioCtx();
+
+            if (ctx.state === 'suspended') ctx.resume();
+
+            if (isPlaying) {
+                isPlaying = false;
+                clearTimeout(loopTimeout);
+                scheduledNodes.forEach(n => { try { n.stop(); } catch(e){} });
+                scheduledNodes = [];
+                btn.textContent = '▶';
+            } else {
+                isPlaying = true;
+                btn.textContent = '⏸';
+                scheduleLoop();
+            }
+        }
+
+        function setVolume(val) {
+            if (masterGain) masterGain.gain.value = val / 100;
+        }
+
+        // ============================================================
+        // 효과음
+        // ============================================================
+
+        // 상형문자 입력 효과음 (짧은 음)
+        function playGlyphSound() {
+            const ctx = getAudioCtx();
+            if (ctx.state === 'suspended') ctx.resume();
+            const now = ctx.currentTime;
+            const randFreq = egyptScale[Math.floor(Math.random() * egyptScale.length)];
+            playNote(randFreq * 1.5, now, 0.12, 'triangle', 0.15);
+        }
+
+        // 저장 완료 효과음 (팡파레 느낌)
+        function playSaveSound() {
+            const ctx = getAudioCtx();
+            if (ctx.state === 'suspended') ctx.resume();
+            const now = ctx.currentTime;
+            const fanfare = [
+                [392.00, 0, 0.15],
+                [523.25, 0.15, 0.15],
+                [659.25, 0.30, 0.15],
+                [783.99, 0.45, 0.4],
+                [659.25, 0.65, 0.15],
+                [783.99, 0.80, 0.5],
+            ];
+            fanfare.forEach(([f, t, d]) => playNote(f, now + t, d, 'triangle', 0.3));
+            // 심벌즈
+            [0.45, 0.80].forEach(t => playDrum(now + t, 'hihat'));
+        }
+
+        // 전송 실패 효과음
+        function playFailSound() {
+            const ctx = getAudioCtx();
+            if (ctx.state === 'suspended') ctx.resume();
+            const now = ctx.currentTime;
+            playNote(200, now, 0.3, 'sawtooth', 0.2);
+            playNote(180, now + 0.2, 0.4, 'sawtooth', 0.2);
+        }
+
+        // ============================================================
+        // 기존 기능
+        // ============================================================
+        let prevLen = 0;
+
+        function draw() {
+            const val = document.getElementById('nameInput').value.toUpperCase();
+            const output = document.getElementById('output');
+            output.innerHTML = '';
+            currentGlyphs = "";
+
+            if(val.length === 0) {
+                output.innerHTML = "𓁹";
+                prevLen = 0;
+                return;
+            }
+
+            for(let i = 0; i < val.length; i++) {
+                const char = val[i];
+                if(codes[char]) {
+                    const span = document.createElement('span');
+                    span.className = 'hieroglyph';
+                    // 새로 추가된 글자면 애니메이션
+                    if (i >= prevLen) span.classList.add('pop-in');
+                    span.innerText = codes[char];
+                    output.appendChild(span);
+                    currentGlyphs += codes[char];
+                }
+            }
+
+            // 새 글자가 추가됐을 때만 효과음
+            if (val.length > prevLen) {
+                playGlyphSound();
+            }
+            prevLen = val.length;
+        }
+
+        function sendToSheet() {
+            const classGroup = document.getElementById('classGroup').value;
+            const studentNumber = document.getElementById('studentNumber').value;
+            const koreanName = document.getElementById('koreanName').value;
+            const englishName = document.getElementById('nameInput').value;
+            const status = document.getElementById('status');
+            
+            const url = "https://script.google.com/macros/s/AKfycbwSmMVHbZQhreAVGUcut8XbZeXvWxxoMfv-zDRUhgPTNgZGJT_r96fwl1ApqAVgNP4rkw/exec";
+
+            if(!classGroup || !studentNumber || !koreanName || !englishName) {
+                return alert("모든 칸을 입력해주세요!");
+            }
+
+            status.innerText = "🏺 파라오의 명부에 기록 중...";
+            status.style.color = "#8b4513";
+
+            fetch(url, {
+                method: "POST",
+                body: JSON.stringify({ 
+                    classGroup, studentNumber, koreanName,
+                    englishName: englishName.toUpperCase(), 
+                    hieroglyph: currentGlyphs 
+                }),
+            })
+            .then(res => {
+                // 저장 성공 효과음 + 카르투슈 빛남
+                playSaveSound();
+                const cartouche = document.getElementById('output');
+                cartouche.classList.add('glow');
+                setTimeout(() => cartouche.classList.remove('glow'), 600);
+
+                status.innerText = "카르투슈가 성스럽게 저장되었습니다! ✅";
+                status.style.color = "green";
+                document.getElementById('koreanName').value = '';
+                document.getElementById('nameInput').value = '';
+                document.getElementById('output').innerHTML = '𓁹';
+                prevLen = 0;
+            })
+            .catch(err => {
+                playFailSound();
+                status.innerText = "전송 실패 ❌ (연결 설정을 확인하세요)";
+                status.style.color = "red";
+                console.error(err);
+            });
+        }
+    </script>
+</body>
+</html>
